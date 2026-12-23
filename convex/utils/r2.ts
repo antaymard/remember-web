@@ -1,4 +1,8 @@
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import {
+  GetObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 // Vérification des variables d'environnement au démarrage
@@ -55,4 +59,21 @@ export async function generatePresignedUrl(
 
 export function getPublicUrl(key: string): string {
   return `${PUBLIC_URL}/${key}`;
+}
+
+// Lien de lecture signé : c'est lui qui remplace l'URL publique dans la v2.
+export async function generateReadUrl(
+  key: string,
+  expiresIn: number
+): Promise<string> {
+  const command = new GetObjectCommand({ Bucket: BUCKET_NAME, Key: key });
+  return await getSignedUrl(r2Client, command, { expiresIn });
+}
+
+export const IMAGE_SIZES = ["xs", "sm", "md", "lg", "hd"] as const;
+export type ImageSize = (typeof IMAGE_SIZES)[number];
+
+// userId/uuid_photo.jpg → userId/uuid_photo_lg.webp
+export function variantKey(key: string, size: ImageSize): string {
+  return `${key.replace(/\.[^/.]+$/, "")}_${size}.webp`;
 }

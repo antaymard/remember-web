@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { requireAuth } from "./utils/requireAuth";
 import { media } from "./schema";
+import { syncUserFromLegacy } from "./model/legacySync";
 
 // Query pour récupérer l'utilisateur connecté actuel
 export const getMe = query({
@@ -62,6 +63,7 @@ export const editMe = mutation({
     const user = await ctx.db.get(userId);
 
     await ctx.db.patch(userId, { ...user, ...args });
+    await syncUserFromLegacy(ctx, userId);
 
     return { success: true };
   },

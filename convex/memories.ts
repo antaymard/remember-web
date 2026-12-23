@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { requireAuth } from "./utils/requireAuth";
+import { removeItem } from "./model/remove";
 import type { Id } from "./_generated/dataModel";
 
 export const listUnfinished = query({
@@ -85,7 +86,10 @@ export const read = query({
       Array.isArray(memory.shared_with_users) &&
       memory.shared_with_users.some((id: Id<"users">) => id === userId);
 
-    if (!isCreator && !isSharedWith) {
+    // Un souvenir masqué ne s'ouvre à personne d'autre.
+    const isMasked = "is_secret" in memory && memory.is_secret === true;
+
+    if (!isCreator && (!isSharedWith || isMasked)) {
       throw new ConvexError("Accès non autorisé au souvenir.");
     }
 
@@ -152,7 +156,7 @@ export const trash = mutation({
     if (memory.creator_id !== userId) {
       throw new ConvexError("Accès non autorisé");
     }
-    await ctx.db.delete(_id);
+    await removeItem(ctx, type, memory);
     return true;
   },
 });
@@ -238,6 +242,7 @@ export const list = query({
           const sharedWith =
             "shared_with_users" in item ? item.shared_with_users : undefined;
           if (!sharedWith || !Array.isArray(sharedWith)) return false;
+          if ("is_secret" in item && item.is_secret) return false;
           return sharedWith.some((id: Id<"users">) => id === userId);
         });
 

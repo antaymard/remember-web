@@ -2,7 +2,7 @@
 
 import { action } from "../_generated/server";
 import { v } from "convex/values";
-import { requireAuth } from "../lib/auth";
+import { requireAuth } from "../utils/requireAuth";
 
 const segmentValidator = v.object({
   text: v.string(),
