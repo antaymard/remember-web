@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { requireAuth } from "./utils/requireAuth";
+import { refuseIfEditedInV2, syncFromLegacy } from "./model/legacySync";
 import { flexibleDateTime } from "./schema";
 import { titledMemoryFields } from "./validators";
 
@@ -76,7 +77,9 @@ export const edit = mutation({
         throw new ConvexError("Accès non autorisé");
       }
 
+      refuseIfEditedInV2(existing);
       await ctx.db.patch(_id, { ...data, updated_at: now });
+      await syncFromLegacy(ctx, "things", _id);
       return _id;
     }
 
@@ -87,6 +90,7 @@ export const edit = mutation({
       updated_at: now,
     });
 
+    await syncFromLegacy(ctx, "things", newId);
     return newId;
   },
 });
